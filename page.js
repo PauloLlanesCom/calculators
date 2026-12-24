@@ -29,10 +29,24 @@ function setup(calculate, check = () => null) {
   const output = document.getElementById('output');
   const headline = document.getElementById('headline');
   const details = document.getElementById('details');
+  const fields = [...form.elements].filter(f => f.name);
   let chart;
 
+  // Keep what the user typed while they move between pages. Lasts until the tab is closed.
+  // Browsers can block storage; the calculator still works without it.
+  function save() {
+    try {
+      sessionStorage.setItem(location.pathname, JSON.stringify(Object.fromEntries(fields.map(f => [f.name, f.value]))));
+    } catch {}
+  }
+  function restore() {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(location.pathname)) ?? {};
+      fields.forEach(f => { if (f.name in saved) f.value = saved[f.name]; });
+    } catch {}
+  }
+
   function update() {
-    const fields = [...form.elements].filter(f => f.name);
     fields.forEach(f => f.setCustomValidity(''));
     const values = Object.fromEntries(fields.map(f => [f.name, f.type === 'number' ? f.valueAsNumber : f.value]));
     if (form.checkValidity()) {
@@ -58,9 +72,9 @@ function setup(calculate, check = () => null) {
     drawTable(chart);
   }
 
-  form.addEventListener('input', update);
+  form.addEventListener('input', () => { save(); update(); });
   form.addEventListener('submit', e => e.preventDefault());
-  addEventListener('pageshow', update); // also covers values the browser restores
+  addEventListener('pageshow', () => { restore(); update(); }); // also runs on Back and Forward
   addEventListener('resize', () => { if (chart && !details.hidden) drawChart(chart); });
 }
 

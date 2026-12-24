@@ -20,6 +20,24 @@ function compound({ initial, monthly, rate, perYear, months }) {
   return rows;
 }
 
+// Everything in today's dollars. reached = first month the savings can grow to the target alone, or -1.
+function coastFire({ age, retireAge, savings, monthly, spending, rate, inflation, withdrawal }) {
+  const n = (retireAge - age) * 12;
+  const i = monthlyRate(realRate(rate, inflation));
+  const target = spending / withdrawal;
+  const rows = [];
+  for (let m = 0, balance = savings; m <= n; m++) {
+    rows.push({ balance, needed: target / (1 + i) ** (n - m) });
+    balance = balance * (1 + i) + monthly;
+  }
+  return {
+    target, rows,
+    reached: rows.findIndex(r => r.balance >= r.needed - 0.005),
+    ifStopped: savings * (1 + i) ** n,
+    monthlyNeeded: monthlyNeeded(target, savings, i, n),
+  };
+}
+
 // Everything in today's dollars. Withdrawals are made at the start of each month.
 function retirement({ age, retireAge, endAge, savings, monthly, spending, income, incomeAge, rateBefore, rateAfter, inflation }) {
   const start = (retireAge - age) * 12;
@@ -51,4 +69,4 @@ function retirement({ age, retireAge, endAge, savings, monthly, spending, income
   };
 }
 
-if (typeof module !== 'undefined') module.exports = { compound, retirement };
+if (typeof module !== 'undefined') module.exports = { compound, coastFire, retirement };

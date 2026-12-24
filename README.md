@@ -2,7 +2,7 @@
 
 # calculators
 
-Simple financial calculators: retirement and compound interest.
+Simple financial calculators: CoastFIRE, retirement, and compound interest.
 
 Open `index.html` in a browser. There is nothing to install or build.
 

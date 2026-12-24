@@ -21,6 +21,7 @@ h2 { font-size: 19px; margin: 24px 0 8px; }
 input, select { font: inherit; padding: 3px 5px; border: 1px solid #888; background: #fff; color: #222; }
 input:invalid { border-color: #b00; background: #fff3f3; }
 #headline { background: #eef4fb; border: 1px solid #a9c1de; padding: 10px 14px; font-size: 17px; font-weight: bold; }
+#warning { background: #fff8e0; border: 1px solid #d3b04c; padding: 10px 14px; }
 .error #headline { background: #fff3f3; border-color: #b00; }
 table { border-collapse: collapse; margin: 12px 0; }
 th, td { border: 1px solid #ccc; padding: 5px 10px; text-align: right; }
