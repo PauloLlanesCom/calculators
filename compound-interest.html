@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Compound Interest Calculator</title>
+  <link rel="icon" href="assets/icon.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="page">
+  <header><a href="index.html">Calculators</a></header>
+  <div id="columns">
+    <nav aria-label="Calculators">
+      <ul>
+        <li><a href="retirement.html">Retirement</a></li>
+        <li><a href="compound-interest.html" aria-current="page">Compound Interest</a></li>
+      </ul>
+    </nav>
+    <main>
+      <h1>Compound Interest Calculator</h1>
+      <p>Find out how much you will have after a number of years or months.</p>
+      <form>
+        <div class="field"><label for="initial">Starting amount ($)</label><input type="number" id="initial" name="initial" value="10000" min="0" max="1000000000" step="any" required></div>
+        <div class="field"><label for="monthly">Monthly contribution ($)</label><input type="number" id="monthly" name="monthly" value="200" min="0" max="1000000000" step="any" required></div>
+        <div class="field"><label for="rate">Yearly interest rate (%)</label><input type="number" id="rate" name="rate" value="5" min="0" max="30" step="any" required></div>
+        <div class="field"><label for="perYear">Interest compounds</label><select id="perYear" name="perYear">
+          <option value="365">Daily</option>
+          <option value="12" selected>Monthly</option>
+          <option value="4">Quarterly</option>
+          <option value="1">Yearly</option>
+        </select></div>
+        <div class="field"><label for="length">Length of time</label><input type="number" id="length" name="length" value="10" min="1" max="1200" step="1" required>
+          <select name="unit" aria-label="Unit of time">
+            <option>years</option>
+            <option>months</option>
+          </select></div>
+      </form>
+      <section id="output">
+        <h2>Results</h2>
+        <p id="headline" aria-live="polite"></p>
+        <div id="details">
+          <table id="results"></table>
+          <h2>Balance over time</h2>
+          <div id="chart"></div>
+          <details>
+            <summary>Show the figures as a table</summary>
+            <table id="table"></table>
+          </details>
+        </div>
+      </section>
+      <p class="note">Contributions are made at the end of each month. The gap between the two lines is the interest you earn. Amounts are not adjusted for inflation or taxes.</p>
+    </main>
+  </div>
+</div>
+<script src="calc.js"></script>
+<script src="page.js"></script>
+<script>
+setup(v => {
+  const months = v.unit === 'years' ? v.length * 12 : v.length;
+  const rows = compound({ ...v, rate: v.rate / 100, perYear: Number(v.perYear), months });
+  const end = rows.at(-1);
+  const byMonth = months <= 24;
+  return {
+    headline: `You will have ${usd.format(end.balance)} in ${duration(months)}.`,
+    results: [
+      ['Starting amount', usd.format(v.initial)],
+      ['Total contributions', usd.format(end.contributed - v.initial)],
+      ['Interest earned', usd.format(end.balance - end.contributed)],
+    ],
+    chart: {
+      rows, everyMonth: byMonth,
+      x: m => byMonth ? m : m / 12, xLabel: byMonth ? 'Month' : 'Year',
+      series: [['balance', 'Balance'], ['contributed', 'Amount you put in']],
+    },
+  };
+}, v => v.unit === 'years' && v.length > 100 && ['length', 'Must be 100 years or less.']);
+</script>
+</body>
+</html>

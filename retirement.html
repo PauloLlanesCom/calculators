@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Retirement Calculator</title>
+  <link rel="icon" href="assets/icon.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="page">
+  <header><a href="index.html">Calculators</a></header>
+  <div id="columns">
+    <nav aria-label="Calculators">
+      <ul>
+        <li><a href="retirement.html" aria-current="page">Retirement</a></li>
+        <li><a href="compound-interest.html">Compound Interest</a></li>
+      </ul>
+    </nav>
+    <main>
+      <h1>Retirement Calculator</h1>
+      <p>Find out how much you need to retire at a given age, and whether you are on track.</p>
+      <form>
+        <div class="field"><label for="age">Current age</label><input type="number" id="age" name="age" value="35" min="0" max="120" step="1" required></div>
+        <div class="field"><label for="retireAge">Retirement age</label><input type="number" id="retireAge" name="retireAge" value="65" min="0" max="120" step="1" required></div>
+        <div class="field"><label for="endAge">Plan until age</label><input type="number" id="endAge" name="endAge" value="95" min="0" max="120" step="1" required></div>
+        <div class="field"><label for="savings">Current retirement savings ($)</label><input type="number" id="savings" name="savings" value="100000" min="0" max="1000000000" step="any" required></div>
+        <div class="field"><label for="monthly">Monthly contribution ($)</label><input type="number" id="monthly" name="monthly" value="1000" min="0" max="1000000000" step="any" required></div>
+        <div class="field"><label for="spending">Yearly spending in retirement ($)</label><input type="number" id="spending" name="spending" value="60000" min="0" max="1000000000" step="any" required></div>
+        <div class="field"><label for="income">Yearly Social Security or pension ($)</label><input type="number" id="income" name="income" value="24000" min="0" max="1000000000" step="any" required></div>
+        <div class="field"><label for="incomeAge">Age that income starts</label><input type="number" id="incomeAge" name="incomeAge" value="67" min="0" max="120" step="1" required></div>
+        <div class="field"><label for="rateBefore">Yearly return before retirement (%)</label><input type="number" id="rateBefore" name="rateBefore" value="7" min="0" max="30" step="any" required></div>
+        <div class="field"><label for="rateAfter">Yearly return during retirement (%)</label><input type="number" id="rateAfter" name="rateAfter" value="5" min="0" max="30" step="any" required></div>
+        <div class="field"><label for="inflation">Yearly inflation (%)</label><input type="number" id="inflation" name="inflation" value="3" min="0" max="20" step="any" required></div>
+      </form>
+      <section id="output">
+        <h2>Results</h2>
+        <p id="headline" aria-live="polite"></p>
+        <div id="details">
+          <table id="results"></table>
+          <h2>Savings by age</h2>
+          <div id="chart"></div>
+          <details>
+            <summary>Show the figures as a table</summary>
+            <table id="table"></table>
+          </details>
+        </div>
+      </section>
+      <p class="note">All amounts are in today's dollars unless noted. Contributions, spending and other income are assumed to rise with inflation. The amount needed is what would run down to $0 at the end of your plan. Taxes and fees are not included.</p>
+    </main>
+  </div>
+</div>
+<script src="calc.js"></script>
+<script src="page.js"></script>
+<script>
+setup(v => {
+  const r = retirement({ ...v, rateBefore: v.rateBefore / 100, rateAfter: v.rateAfter / 100, inflation: v.inflation / 100 });
+  const gap = r.projected - r.target;
+  return {
+    headline: `You need ${usd.format(r.target)} in today's dollars to retire at age ${v.retireAge}.`,
+    results: [
+      [`Amount needed, in age-${v.retireAge} dollars`, usd.format(r.target * (1 + v.inflation / 100) ** (v.retireAge - v.age))],
+      [`Projected savings at age ${v.retireAge}`, usd.format(r.projected)],
+      [gap < 0 ? 'Shortfall' : 'Surplus', usd.format(Math.abs(gap))],
+      ['Monthly contribution needed', usd.format(Math.ceil(r.monthlyNeeded))],
+      ['Projected savings last until', r.runsOut < 0 ? `Age ${v.endAge} or later` : `Age ${duration(v.age * 12 + r.runsOut)}`],
+    ],
+    chart: {
+      rows: r.rows, x: m => v.age + m / 12, xLabel: 'Age',
+      series: [['balance', 'Projected savings'], ['needed', 'Amount needed']],
+      mark: { index: (v.retireAge - v.age) * 12, label: `Retire at ${v.retireAge}` },
+    },
+  };
+}, v => v.retireAge <= v.age ? ['retireAge', 'Must be greater than your current age.']
+  : v.endAge <= v.retireAge && ['endAge', 'Must be greater than your retirement age.']);
+</script>
+</body>
+</html>
