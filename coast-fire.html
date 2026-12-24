@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CoastFIRE Calculator</title>
+  <link rel="icon" href="assets/icon.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="page">
+  <header><a href="index.html">Calculators</a></header>
+  <div id="columns">
+    <nav aria-label="Calculators">
+      <ul>
+        <li><a href="coast-fire.html" aria-current="page">CoastFIRE</a></li>
+        <li><a href="retirement.html">Retirement</a></li>
+        <li><a href="compound-interest.html">Compound Interest</a></li>
+      </ul>
+    </nav>
+    <main>
+      <h1>CoastFIRE Calculator</h1>
+      <p>Find out how much you need to retire, and how much you need invested to get there without contributing any more.</p>
+      <form>
+        <div class="field"><label for="age">Current age</label><input type="number" id="age" name="age" value="35" min="0" max="120" step="1" required></div>
+        <div class="field"><label for="retireAge">Target retirement age</label><input type="number" id="retireAge" name="retireAge" value="65" min="0" max="120" step="1" required></div>
+        <div class="field"><label for="spending">Yearly spending in retirement ($)</label><input type="number" id="spending" name="spending" value="40000" min="1" max="1000000000" step="any" required></div>
+        <div class="field"><label for="savings">Amount invested today ($)</label><input type="number" id="savings" name="savings" value="100000" min="0" max="1000000000" step="any" required></div>
+        <div class="field"><label for="monthly">Monthly contribution ($)</label><input type="number" id="monthly" name="monthly" value="1500" min="0" max="1000000000" step="any" required></div>
+        <div class="field"><label for="rate">Yearly return before retirement (%)</label><input type="number" id="rate" name="rate" value="7" min="0" max="30" step="any" required></div>
+        <div class="field"><label for="inflation">Yearly inflation (%)</label><input type="number" id="inflation" name="inflation" value="3" min="0" max="20" step="any" required></div>
+        <div class="field"><label for="withdrawal">Safe withdrawal rate (%)</label><input type="number" id="withdrawal" name="withdrawal" value="4" min="0.1" max="20" step="any" required></div>
+      </form>
+      <section id="output">
+        <h2>Results</h2>
+        <p id="headline" aria-live="polite"></p>
+        <div id="details">
+          <p id="warning" role="status" hidden></p>
+          <table id="results"></table>
+          <h2>Investments by age</h2>
+          <div id="chart"></div>
+          <details>
+            <summary>Show the figures as a table</summary>
+            <table id="table"></table>
+          </details>
+        </div>
+      </section>
+      <p class="note">All amounts are in today's dollars. Your retirement number is your yearly spending divided by the safe withdrawal rate. Your CoastFIRE number is the amount that would grow to your retirement number by your target age with no more contributions. Contributions are assumed to rise with inflation. Taxes and fees are not included.</p>
+    </main>
+  </div>
+</div>
+<script src="calc.js"></script>
+<script src="page.js"></script>
+<script>
+setup(v => {
+  const r = coastFire({ ...v, rate: v.rate / 100, inflation: v.inflation / 100, withdrawal: v.withdrawal / 100 });
+  const reached = r.reached >= 0;
+  const warning = document.getElementById('warning');
+  warning.hidden = reached;
+  warning.textContent = reached ? '' : `You are not on track to reach CoastFIRE before age ${v.retireAge}.`;
+  return {
+    headline: `Your retirement number is ${usd.format(r.target)}. Your CoastFIRE number today is ${usd.format(r.rows[0].needed)}.`,
+    results: [
+      ...(reached ? [['When you can stop contributing', r.reached === 0 ? 'Now'
+        : `In ${duration(r.reached)}, at age ${duration(v.age * 12 + r.reached)}`]] : []),
+      ...(r.reached > 0 ? [['Amount invested at that point', usd.format(r.rows[r.reached].balance)]] : []),
+      [`Amount at age ${v.retireAge} if you stop contributing today`, usd.format(r.ifStopped)],
+      [`Amount at age ${v.retireAge} if you keep contributing`, usd.format(r.rows.at(-1).balance)],
+      ...(reached ? [] : [[`Monthly contribution to reach your retirement number by age ${v.retireAge}`, usd.format(Math.ceil(r.monthlyNeeded))]]),
+    ],
+    chart: {
+      rows: r.rows, x: m => v.age + m / 12, xLabel: 'Age',
+      series: [['balance', 'Investments if you keep contributing'], ['needed', 'CoastFIRE number']],
+      mark: reached ? { index: r.reached, label: `You can stop contributing ${r.reached === 0 ? 'now' : `at age ${Math.floor(v.age + r.reached / 12)}`}` } : null,
+    },
+  };
+}, v => v.retireAge <= v.age && ['retireAge', 'Must be greater than your current age.']);
+</script>
+</body>
+</html>
